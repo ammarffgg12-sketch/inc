@@ -1,0 +1,1745 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>سماء الأمنيات الحقيقية • IEEE AESS ASU</title>
+  <style>
+    /* =====================================================================
+       IEEE AESS ASU — Pure Empty Sky, 1 Student = 1 Real Star
+       100% Self-Contained & Offline (Zero external CDNs, fonts, or calls)
+       ===================================================================== */
+    :root {
+      --bg-0: #020107;
+      --bg-1: #090318;
+      --violet-600: #8b5cf6;
+      --violet-300: #b78bfa;
+      --gold-400: #f3c969;
+      --gold-200: #fde68a;
+      --cyan-300: #6ee7f7;
+      --orange-400: #fb923c;
+      --text-main: #f8f6ff;
+      --text-muted: #b6add1;
+      --glass-bg: rgba(9, 4, 24, 0.78);
+      --glass-strong: rgba(8, 3, 21, 0.92);
+      --border: rgba(183, 139, 250, 0.24);
+      --border-gold: rgba(243, 201, 105, 0.42);
+      --font: "Segoe UI", "SF Arabic", "Geeza Pro", "Tajawal", "Cairo", Tahoma, Arial, sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-0);
+      color: var(--text-main);
+      font-family: var(--font);
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+
+    #skyCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      display: block;
+      z-index: 1;
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    .glass {
+      background: var(--glass-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.58), inset 0 0 0 1px rgba(255, 255, 255, 0.03);
+    }
+
+    /* ---------------------------------------------------------------------
+       TOP-RIGHT LIVE EXACT COUNTER HUD
+       --------------------------------------------------------------------- */
+    .hud-counter {
+      position: fixed;
+      top: max(14px, env(safe-area-inset-top));
+      right: max(16px, env(safe-area-inset-right));
+      z-index: 20;
+      padding: 12px 16px;
+      border-radius: 20px;
+      min-width: 245px;
+      max-width: calc(100vw - 32px);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .hud-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand-info {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .brand-en {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      color: var(--violet-300);
+      direction: ltr;
+      text-align: right;
+    }
+
+    .brand-handle {
+      font-size: 10.5px;
+      color: var(--text-muted);
+      direction: ltr;
+      text-align: right;
+    }
+
+    .count-box {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(243, 201, 105, 0.12);
+      border: 1px solid var(--border-gold);
+      transition: transform 0.22s ease, box-shadow 0.22s ease;
+    }
+
+    .count-box.bump {
+      transform: scale(1.1);
+      box-shadow: 0 0 24px rgba(243, 201, 105, 0.5);
+    }
+
+    .count-num {
+      font-size: 20px;
+      font-weight: 900;
+      color: var(--gold-200);
+      line-height: 1;
+    }
+
+    .count-word {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-main);
+      white-space: nowrap;
+    }
+
+    .milestone-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .milestone-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 10.5px;
+      color: var(--text-muted);
+    }
+
+    .milestone-meta strong {
+      color: var(--gold-400);
+    }
+
+    .milestone-track {
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+    }
+
+    .milestone-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--violet-600), var(--gold-400));
+      transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* ---------------------------------------------------------------------
+       EMPTY SKY STATE (N === 0)
+       --------------------------------------------------------------------- */
+    .empty-state {
+      position: fixed;
+      inset: 0;
+      z-index: 12;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      pointer-events: none;
+      opacity: 1;
+      transition: opacity 0.45s ease;
+    }
+
+    .empty-state.hidden {
+      opacity: 0;
+      pointer-events: none !important;
+    }
+
+    .empty-ring {
+      width: 84px;
+      height: 84px;
+      border-radius: 50%;
+      border: 1.5px dashed rgba(243, 201, 105, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 18px;
+      box-shadow: 0 0 36px rgba(139, 92, 246, 0.25);
+      animation: ringPulse 3.2s ease-in-out infinite;
+    }
+
+    .empty-ring::after {
+      content: "✦";
+      font-size: 26px;
+      color: var(--gold-400);
+      opacity: 0.9;
+    }
+
+    @keyframes ringPulse {
+      0%, 100% { transform: scale(1); opacity: 0.72; }
+      50% { transform: scale(1.1); opacity: 1; }
+    }
+
+    .empty-title {
+      font-size: clamp(21px, 4vw, 30px);
+      font-weight: 900;
+      color: var(--text-main);
+      margin-bottom: 8px;
+      text-shadow: 0 4px 24px rgba(139, 92, 246, 0.35);
+    }
+
+    .empty-sub {
+      font-size: clamp(13px, 1.8vw, 15px);
+      color: var(--text-muted);
+      margin-bottom: 22px;
+      max-width: 380px;
+      line-height: 1.6;
+    }
+
+    .empty-cta {
+      pointer-events: auto;
+      padding: 14px 30px;
+      border-radius: 999px;
+      border: 1px solid var(--border-gold);
+      background: linear-gradient(135deg, #6d28d9 0%, #8b5cf6 52%, #d97706 100%);
+      color: #fff;
+      font-family: var(--font);
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 12px 32px rgba(139, 92, 246, 0.45), 0 0 26px rgba(243, 201, 105, 0.24);
+      transition: transform 0.18s ease, filter 0.2s ease;
+    }
+
+    .empty-cta:hover { transform: translateY(-2px) scale(1.03); filter: brightness(1.06); }
+    .empty-cta:active { transform: scale(0.97); }
+
+    /* ---------------------------------------------------------------------
+       MINIMAL FLOATING BOTTOM DOCK
+       --------------------------------------------------------------------- */
+    .bottom-dock {
+      position: fixed;
+      bottom: max(16px, env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 22;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 9px;
+      border-radius: 999px;
+      max-width: calc(100vw - 20px);
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .bottom-dock::-webkit-scrollbar { display: none; }
+
+    .dock-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 40px;
+      padding: 0 13px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: var(--font);
+      font-size: 12.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .dock-btn:hover {
+      color: var(--text-main);
+      background: rgba(183, 139, 250, 0.18);
+      border-color: rgba(183, 139, 250, 0.3);
+    }
+
+    .dock-btn.active {
+      color: var(--gold-200);
+      background: rgba(243, 201, 105, 0.16);
+      border-color: var(--border-gold);
+    }
+
+    .dock-btn.primary {
+      background: linear-gradient(135deg, #6d28d9 0%, #8b5cf6 56%, #d97706 100%);
+      color: #fff;
+      border-color: rgba(243, 201, 105, 0.6);
+      padding: 0 18px;
+      box-shadow: 0 6px 20px rgba(139, 92, 246, 0.4);
+    }
+
+    .dock-btn.primary:hover { filter: brightness(1.08); }
+
+    /* ---------------------------------------------------------------------
+       SPOTLIGHT / STAR DETAIL CARD
+       --------------------------------------------------------------------- */
+    .star-card {
+      position: fixed;
+      top: max(14px, env(safe-area-inset-top));
+      left: max(16px, env(safe-area-inset-left));
+      width: min(336px, calc(100vw - 32px));
+      z-index: 24;
+      border-radius: 20px;
+      padding: 15px 16px;
+      opacity: 0;
+      transform: translateY(-10px) scale(0.97);
+      pointer-events: none;
+      transition: opacity 0.28s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .star-card.visible {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 9px;
+    }
+
+    .cat-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .cat-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+    }
+
+    .card-serial {
+      font-size: 11.5px;
+      font-weight: 800;
+      color: var(--gold-400);
+      direction: ltr;
+    }
+
+    .card-close {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-muted);
+      font-size: 15px;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+
+    .card-msg {
+      font-size: 14.5px;
+      line-height: 1.62;
+      color: var(--text-main);
+      margin-bottom: 11px;
+      user-select: text;
+      word-wrap: break-word;
+    }
+
+    .card-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .card-author {
+      font-weight: 800;
+      color: var(--gold-200);
+    }
+
+    /* ---------------------------------------------------------------------
+       TOAST (MILESTONES & FEEDBACK)
+       --------------------------------------------------------------------- */
+    .toast {
+      position: fixed;
+      top: max(108px, env(safe-area-inset-top));
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      z-index: 95;
+      padding: 10px 20px;
+      border-radius: 999px;
+      background: rgba(14, 7, 34, 0.95);
+      border: 1px solid var(--border-gold);
+      color: var(--gold-200);
+      font-size: 13.5px;
+      font-weight: 800;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65), 0 0 26px rgba(243, 201, 105, 0.25);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.28s ease, transform 0.28s ease;
+      white-space: nowrap;
+      max-width: calc(100vw - 24px);
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* ---------------------------------------------------------------------
+       MODALS & DRAWERS
+       --------------------------------------------------------------------- */
+    .backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(2, 1, 8, 0.72);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+    }
+
+    .backdrop.open { opacity: 1; pointer-events: auto; }
+
+    .modal {
+      width: min(470px, 100%);
+      max-height: calc(100dvh - 32px);
+      overflow-y: auto;
+      border-radius: 24px;
+      background: var(--glass-strong);
+      border: 1px solid var(--border);
+      box-shadow: 0 26px 70px rgba(0, 0, 0, 0.8);
+      padding: 20px;
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .modal-title { font-size: 18px; font-weight: 900; color: var(--text-main); }
+
+    .icon-close {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-muted);
+      font-size: 18px;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+
+    .coord-hint {
+      font-size: 12px;
+      color: var(--gold-200);
+      background: rgba(243, 201, 105, 0.1);
+      border: 1px solid var(--border-gold);
+      border-radius: 12px;
+      padding: 7px 11px;
+      margin-bottom: 12px;
+      text-align: center;
+      display: none;
+    }
+    .coord-hint.show { display: block; }
+
+    .cat-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .cat-pill {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 10px 8px;
+      border-radius: 13px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text-muted);
+      font-family: var(--font);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .cat-pill.active {
+      color: #fff;
+      background: rgba(255, 255, 255, 0.1);
+      border-color: var(--pill-c, var(--gold-400));
+      box-shadow: 0 0 16px rgba(183, 139, 250, 0.2);
+    }
+
+    .field { margin-bottom: 12px; }
+    .field-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+    }
+
+    .input, .textarea {
+      width: 100%;
+      border-radius: 13px;
+      border: 1px solid var(--border);
+      background: rgba(2, 1, 8, 0.78);
+      color: var(--text-main);
+      font-family: var(--font);
+      font-size: 14.5px;
+      padding: 11px 13px;
+      outline: none;
+      user-select: text;
+    }
+
+    .input:focus, .textarea:focus {
+      border-color: var(--gold-400);
+      box-shadow: 0 0 0 3px rgba(243, 201, 105, 0.16);
+    }
+
+    .textarea { min-height: 88px; resize: none; line-height: 1.55; }
+
+    .err-msg {
+      min-height: 18px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #fca5a5;
+      margin-bottom: 8px;
+    }
+
+    .btn-submit {
+      width: 100%;
+      min-height: 48px;
+      border-radius: 14px;
+      border: 1px solid var(--border-gold);
+      background: linear-gradient(135deg, #6d28d9 0%, #8b5cf6 52%, #d97706 100%);
+      color: #fff;
+      font-family: var(--font);
+      font-size: 15.5px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    /* Slide-over Drawers (List & Admin) */
+    .drawer-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 62;
+      background: rgba(2, 1, 8, 0.56);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+    }
+    .drawer-bg.open { opacity: 1; pointer-events: auto; }
+
+    .drawer {
+      position: fixed;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      width: min(390px, 92vw);
+      z-index: 63;
+      background: var(--glass-strong);
+      backdrop-filter: blur(18px);
+      border-right: 1px solid var(--border);
+      padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      transform: translateX(-102%);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .drawer.open { transform: translateX(0); }
+
+    .filter-row {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 8px 0 10px;
+      scrollbar-width: none;
+    }
+
+    .f-chip {
+      flex-shrink: 0;
+      padding: 5px 11px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text-muted);
+      font-family: var(--font);
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .f-chip.active { background: rgba(139, 92, 246, 0.28); border-color: var(--violet-300); color: #fff; }
+
+    .list-scroll {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .w-item {
+      padding: 11px 12px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      cursor: pointer;
+    }
+    .w-item:hover { background: rgba(139, 92, 246, 0.16); border-color: var(--border); }
+
+    .w-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.5px;
+      margin-bottom: 5px;
+    }
+    .w-author { font-weight: 800; color: var(--gold-200); display: inline-flex; align-items: center; gap: 6px; }
+    .demo-tag {
+      font-size: 10px;
+      padding: 1px 6px;
+      border-radius: 6px;
+      background: rgba(251, 146, 60, 0.22);
+      color: #fdba74;
+      border: 1px solid rgba(251, 146, 60, 0.45);
+    }
+    .w-text { font-size: 13px; line-height: 1.5; color: var(--text-main); }
+
+    .del-btn {
+      margin-top: 8px;
+      padding: 4px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(248, 113, 113, 0.45);
+      background: rgba(239, 68, 68, 0.15);
+      color: #fca5a5;
+      font-family: var(--font);
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .adm-group {
+      padding: 12px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      margin-bottom: 10px;
+    }
+    .adm-title { font-size: 12.5px; font-weight: 800; color: var(--gold-200); margin-bottom: 8px; }
+    .adm-btn {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: rgba(139, 92, 246, 0.16);
+      color: var(--text-main);
+      font-family: var(--font);
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-bottom: 6px;
+    }
+    .adm-btn:last-child { margin-bottom: 0; }
+    .adm-btn.gold { background: rgba(243, 201, 105, 0.16); border-color: var(--border-gold); color: var(--gold-200); }
+    .adm-btn.danger { background: rgba(239, 68, 68, 0.14); border-color: rgba(248, 113, 113, 0.4); color: #fca5a5; }
+    .adm-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 6px; }
+    .adm-row .adm-btn { margin-bottom: 0; }
+
+    .kbd-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 6px;
+    }
+    .kbd {
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--gold-200);
+      font-weight: 800;
+      direction: ltr;
+    }
+
+    @media (max-width: 640px) {
+      .hud-counter { min-width: 0; width: calc(100vw - 24px); right: 12px; top: 10px; padding: 10px 12px; }
+      .star-card { top: auto; bottom: 82px; left: 12px; right: 12px; width: auto; }
+      .dock-btn span.lbl { display: none; }
+      .dock-btn.primary span.lbl { display: inline; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="skyCanvas" aria-label="سماء الأمنيات الحقيقية"></canvas>
+
+  <!-- Top-Right Exact Live Counter HUD -->
+  <header class="hud-counter glass">
+    <div class="hud-top">
+      <div class="brand-info">
+        <span class="brand-en">IEEE AESS Student Branch ASU</span>
+        <span class="brand-handle">@aess_asu • 30 DEC 2026</span>
+      </div>
+      <div class="count-box" id="countBox">
+        <span class="count-num" id="countNum">0</span>
+        <span class="count-word" id="countWord">نجمة</span>
+      </div>
+    </div>
+    <div class="milestone-row">
+      <div class="milestone-meta">
+        <span id="milestoneText">الهدف القادم: <strong id="nextMilestoneNum">1</strong> نجمة</span>
+        <span id="milestonePct" dir="ltr">0%</span>
+      </div>
+      <div class="milestone-track">
+        <div class="milestone-fill" id="milestoneFill"></div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Empty Sky State (Visible ONLY when N === 0) -->
+  <section class="empty-state" id="emptyState">
+    <div class="empty-ring" aria-hidden="true"></div>
+    <h1 class="empty-title">السماء فاضية تماماً… كن أول نجمة تضويها</h1>
+    <p class="empty-sub">كل طالب يكتب أمنيته أو كلمته يضيف نجمة حقيقية واحدة فقط إلى سماء IEEE AESS ASU</p>
+    <button class="empty-cta" id="btnEmptyAdd">✦ أضف أول نجمة</button>
+  </section>
+
+  <!-- Selected / Spotlight Star Card -->
+  <aside class="star-card glass" id="starCard" aria-live="polite">
+    <div class="card-head">
+      <span class="cat-tag">
+        <span class="cat-dot" id="cardDot"></span>
+        <span id="cardCat">حلم مستقبلي</span>
+      </span>
+      <div style="display:flex;align-items:center;gap:6px;">
+        <span class="card-serial" id="cardSerial">#1</span>
+        <button class="card-close" id="btnCloseCard" aria-label="إغلاق">×</button>
+      </div>
+    </div>
+    <p class="card-msg" id="cardMsg" dir="auto"></p>
+    <div class="card-foot">
+      <span class="card-author" id="cardAuthor" dir="auto"></span>
+      <span id="cardTime" dir="ltr"></span>
+    </div>
+  </aside>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- Minimal Floating Bottom Control Dock -->
+  <nav class="bottom-dock glass" aria-label="شريط التحكم">
+    <button class="dock-btn primary" id="btnAddWish"><span>✦</span><span class="lbl">أضف نجمتك</span></button>
+    <button class="dock-btn" id="btnToggleLabels" title="إظهار/إخفاء الأسماء"><span>🏷</span><span class="lbl">إظهار الأسماء</span></button>
+    <button class="dock-btn" id="btnTour" title="جولة تلقائية (T)"><span>▶</span><span class="lbl">جولة</span></button>
+    <button class="dock-btn" id="btnList" title="القائمة والإشراف (L)"><span>☰</span><span class="lbl">القائمة</span></button>
+    <button class="dock-btn" id="btnAdmin" title="إدارة الفعالية (M)"><span>⚙</span><span class="lbl">الإدارة</span></button>
+    <button class="dock-btn active" id="btnMute" title="الصوت"><span>🔊</span></button>
+    <button class="dock-btn" id="btnFullscreen" title="ملء الشاشة (F)"><span>⛶</span></button>
+  </nav>
+
+  <!-- Wish Submission Modal -->
+  <div class="backdrop" id="wishModal" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="wishModalTitle">
+      <div class="modal-head">
+        <h2 class="modal-title" id="wishModalTitle">أضف نجمتك الحقيقية</h2>
+        <button class="icon-close" id="closeWishModal" aria-label="إغلاق">×</button>
+      </div>
+
+      <div class="coord-hint" id="coordHint">تم اختيار موقعك المخصص في السماء ✓</div>
+
+      <div class="cat-grid" id="catGrid">
+        <button type="button" class="cat-pill active" data-cat="dream" style="--pill-c:#b78bfa">
+          <span class="cat-dot" style="background:#b78bfa;box-shadow:0 0 8px #b78bfa"></span>
+          <span>حلم مستقبلي</span>
+        </button>
+        <button type="button" class="cat-pill" data-cat="team" style="--pill-c:#f3c969">
+          <span class="cat-dot" style="background:#f3c969;box-shadow:0 0 8px #f3c969"></span>
+          <span>كلمة للفريق</span>
+        </button>
+        <button type="button" class="cat-pill" data-cat="wish2027" style="--pill-c:#6ee7f7">
+          <span class="cat-dot" style="background:#6ee7f7;box-shadow:0 0 8px #6ee7f7"></span>
+          <span>أمنية 2027</span>
+        </button>
+        <button type="button" class="cat-pill" data-cat="memory" style="--pill-c:#fb923c">
+          <span class="cat-dot" style="background:#fb923c;box-shadow:0 0 8px #fb923c"></span>
+          <span>توقيع وذكرى</span>
+        </button>
+      </div>
+
+      <form id="wishForm" novalidate>
+        <div class="field">
+          <label class="field-label" for="inpAuthor">
+            <span>الاسم أو اللقب (مطلوب)</span>
+            <span id="authorLen" dir="ltr">0/28</span>
+          </label>
+          <input class="input" id="inpAuthor" type="text" maxlength="28" dir="auto" placeholder="اكتب اسمك..." autocomplete="off" />
+        </div>
+        <div class="field">
+          <label class="field-label" for="inpText">
+            <span>أمنيتك أو كلمتك (مطلوب)</span>
+            <span id="textLen" dir="ltr">0/160</span>
+          </label>
+          <textarea class="textarea" id="inpText" maxlength="160" dir="auto" placeholder="كلمة أو حلم يبقى مضاءً في سماء AESS..."></textarea>
+        </div>
+        <div class="err-msg" id="formErr"></div>
+        <button type="submit" class="btn-submit">✦ أطلق نجمتك في السماء</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- List, Search & Moderation Drawer -->
+  <div class="drawer-bg" id="drawerBg"></div>
+  <aside class="drawer" id="listDrawer" aria-label="قائمة الأمنيات">
+    <div class="modal-head" style="margin-bottom:8px;">
+      <h2 class="modal-title">سجل النجوم الحقيقية</h2>
+      <button class="icon-close" id="closeListDrawer" aria-label="إغلاق">×</button>
+    </div>
+    <input class="input" id="searchBox" type="search" dir="auto" placeholder="ابحث بالاسم أو نص الأمنية..." style="padding:9px 12px;font-size:13.5px;" />
+    <div class="filter-row" id="filterRow">
+      <button class="f-chip active" data-f="all">الكل</button>
+      <button class="f-chip" data-f="dream">حلم مستقبلي</button>
+      <button class="f-chip" data-f="team">كلمة للفريق</button>
+      <button class="f-chip" data-f="wish2027">أمنية 2027</button>
+      <button class="f-chip" data-f="memory">توقيع وذكرى</button>
+    </div>
+    <div class="list-scroll" id="wishList"></div>
+  </aside>
+
+  <!-- Admin / Event Tools Drawer -->
+  <aside class="drawer" id="adminDrawer" aria-label="أدوات الإدارة والتصدير">
+    <div class="modal-head" style="margin-bottom:10px;">
+      <h2 class="modal-title">أدوات الفعالية والتصدير</h2>
+      <button class="icon-close" id="closeAdminDrawer" aria-label="إغلاق">×</button>
+    </div>
+
+    <div class="adm-group">
+      <div class="adm-title">تصدير ومشاركة السماء</div>
+      <button class="adm-btn gold" id="btnExportPng">🖼 تصدير بوستر النجوم (PNG 1920×1080)</button>
+      <div class="adm-row">
+        <button class="adm-btn" id="btnExportJson">⬇ تصدير JSON</button>
+        <button class="adm-btn" id="btnImportJson">⬆ استيراد ودمج</button>
+      </div>
+      <input type="file" id="importInput" accept=".json,application/json" style="display:none" />
+    </div>
+
+    <div class="adm-group">
+      <div class="adm-title">معاينة تجريبية قبل الفعالية (لا تُحسب كحقيقية)</div>
+      <div class="adm-row">
+        <button class="adm-btn" id="btnSim10">+10 نجوم معاينة</button>
+        <button class="adm-btn" id="btnSim50">+50 نجمة معاينة</button>
+      </div>
+      <button class="adm-btn" id="btnRemoveDemos">حذف التجريبية والرجوع للحقيقي</button>
+    </div>
+
+    <div class="adm-group">
+      <div class="adm-title">تجهيز السماء قبل فتح الأبواب</div>
+      <button class="adm-btn danger" id="btnResetAll">تصفير السماء بالكامل للصفر</button>
+    </div>
+
+    <div class="kbd-row">
+      <span><span class="kbd">N</span> إضافة</span>
+      <span><span class="kbd">L</span> القائمة</span>
+      <span><span class="kbd">M</span> الإدارة</span>
+      <span><span class="kbd">T</span> جولة</span>
+      <span><span class="kbd">F</span> ملء الشاشة</span>
+      <span><span class="kbd">Esc</span> إغلاق</span>
+    </div>
+  </aside>
+
+  <script>
+    (() => {
+      "use strict";
+
+      /* -------------------------------------------------------------------
+         CONSTANTS & STRICT EMPTY STORAGE (v3)
+         ------------------------------------------------------------------- */
+      const STORAGE_KEY = "aess_pure_star_wall_v3";
+      const MILESTONES = [1, 10, 25, 50, 100, 200, 500];
+      const MILESTONE_MSGS = {
+        1: "أول نجمة أضاءت السماء!",
+        10: "10 نجوم مضيئة في سماء AESS!",
+        25: "25 نجمة! الكوكبة بدأت تتشكل!",
+        50: "50 نجمة! نصف مجرة مضيئة",
+        100: "100 نجمة! اكتملت مجرة AESS",
+        200: "200 نجمة! مجرة أسطورية!"
+      };
+
+      const CATS = {
+        dream:    { label: "حلم مستقبلي", color: "#b78bfa" },
+        team:     { label: "كلمة للفريق", color: "#f3c969" },
+        wish2027: { label: "أمنية 2027",  color: "#6ee7f7" },
+        memory:   { label: "توقيع وذكرى", color: "#fb923c" }
+      };
+
+      /* -------------------------------------------------------------------
+         STATE (ZERO background filler stars!)
+         ------------------------------------------------------------------- */
+      let wishes = [];
+      let selectedCat = "dream";
+      let pendingCoord = null; // {x, y} if user clicked sky
+      let listFilter = "all";
+      let labelMode = "auto";  // auto | on
+      let tourActive = false;
+      let tourTimer = 0;
+      let activeId = null;
+      let hoveredId = null;
+      let muted = false;
+      let resetArmed = false;
+      let resetArmTimer = null;
+
+      // Temporary animation-only arrays (always cleared cleanly to 0!)
+      let launches = [];
+      let sparks = [];
+      let rings = [];
+
+      const canvas = document.getElementById("skyCanvas");
+      const ctx = canvas.getContext("2d");
+      let viewW = window.innerWidth;
+      let viewH = window.innerHeight;
+      let audioCtx = null;
+
+      /* -------------------------------------------------------------------
+         ARABIC PLURALIZATION HELPER
+         ------------------------------------------------------------------- */
+      function arabicStarLabel(n) {
+        if (n === 0) return { num: "0", word: "نجمة" };
+        if (n === 1) return { num: "1", word: "نجمة واحدة" };
+        if (n === 2) return { num: "2", word: "نجمتان" };
+        if (n >= 3 && n <= 10) return { num: String(n), word: "نجوم" };
+        return { num: String(n), word: "نجمة" };
+      }
+
+      /* -------------------------------------------------------------------
+         STORAGE
+         ------------------------------------------------------------------- */
+      function loadWishes() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw === null) {
+            wishes = [];
+            localStorage.setItem(STORAGE_KEY, "[]");
+          } else {
+            const parsed = JSON.parse(raw);
+            wishes = Array.isArray(parsed) ? parsed.filter(w => w && w.text && typeof w.x === "number") : [];
+          }
+        } catch (e) {
+          wishes = [];
+        }
+        wishes.forEach((w, i) => {
+          if (typeof w.phase !== "number") w.phase = (i * 1.7) % (Math.PI * 2);
+          if (!CATS[w.category]) w.category = "dream";
+        });
+      }
+
+      function saveWishes() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(wishes)); } catch (e) {}
+      }
+
+      /* -------------------------------------------------------------------
+         WEB AUDIO API (Ethereal Chimes & Milestone Chords)
+         ------------------------------------------------------------------- */
+      function ensureAudio() {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        if (audioCtx && audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+      }
+
+      function playChime(notes = [523.25, 659.25, 783.99], vol = 0.055, dur = 1.1) {
+        if (muted) return;
+        ensureAudio();
+        if (!audioCtx) return;
+        const now = audioCtx.currentTime;
+        notes.forEach((f, idx) => {
+          try {
+            const osc = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(f, now + idx * 0.07);
+            g.gain.setValueAtTime(0.0001, now + idx * 0.07);
+            g.gain.linearRampToValueAtTime(vol / (idx * 0.4 + 1), now + idx * 0.07 + 0.025);
+            g.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.07 + dur);
+            osc.connect(g); g.connect(audioCtx.destination);
+            osc.start(now + idx * 0.07);
+            osc.stop(now + idx * 0.07 + dur + 0.05);
+          } catch (e) {}
+        });
+      }
+
+      /* -------------------------------------------------------------------
+         GOLDEN-ANGLE PHYLLOTAXIS PLACEMENT WITH COLLISION AVOIDANCE
+         ------------------------------------------------------------------- */
+      function computeAutoCoord(index) {
+        const goldenAngle = 2.399963229728653; // ~137.5 deg
+        const minDist = wishes.length < 40 ? 0.09 : wishes.length < 100 ? 0.062 : 0.042;
+        for (let attempt = 0; attempt < 24; attempt++) {
+          const idx = index + attempt * 0.65;
+          const r = Math.min(0.41, 0.08 + 0.044 * Math.sqrt(idx + 1));
+          const theta = idx * goldenAngle;
+          const cx = Math.max(0.07, Math.min(0.93, 0.5 + Math.cos(theta) * r * 1.12));
+          const cy = Math.max(0.18, Math.min(0.80, 0.49 + Math.sin(theta) * r * 0.88));
+          const clear = wishes.every(w => Math.hypot(w.x - cx, w.y - cy) >= minDist);
+          if (clear || attempt === 23) return { x: cx, y: cy };
+        }
+        return { x: 0.5, y: 0.49 };
+      }
+
+      /* -------------------------------------------------------------------
+         COUNTER, MILESTONES & EMPTY STATE UI
+         ------------------------------------------------------------------- */
+      function updateHUD(bump = false) {
+        const n = wishes.length;
+        const lbl = arabicStarLabel(n);
+        document.getElementById("countNum").textContent = lbl.num;
+        document.getElementById("countWord").textContent = lbl.word;
+
+        const box = document.getElementById("countBox");
+        if (bump) {
+          box.classList.remove("bump");
+          void box.offsetWidth;
+          box.classList.add("bump");
+          setTimeout(() => box.classList.remove("bump"), 280);
+        }
+
+        const nextM = MILESTONES.find(m => m > n) || (Math.ceil((n + 1) / 100) * 100);
+        const prevM = [...MILESTONES].reverse().find(m => m <= n) || 0;
+        const pct = Math.min(100, Math.round(((n - prevM) / Math.max(1, nextM - prevM)) * 100));
+        document.getElementById("nextMilestoneNum").textContent = String(nextM);
+        document.getElementById("milestonePct").textContent = `${pct}%`;
+        document.getElementById("milestoneFill").style.width = `${n === 0 ? 0 : Math.max(4, pct)}%`;
+
+        document.getElementById("emptyState").classList.toggle("hidden", n > 0 || launches.length > 0);
+      }
+
+      let toastTimer = null;
+      function showToast(msg, ms = 3200) {
+        const el = document.getElementById("toast");
+        el.textContent = msg;
+        el.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove("show"), ms);
+      }
+
+      function celebrateMilestone(n) {
+        if (!MILESTONE_MSGS[n]) return;
+        rings.push({ x: viewW / 2, y: viewH / 2, r: 24, maxR: Math.max(viewW, viewH) * 0.72, alpha: 0.9, color: "#f3c969", lw: 4 });
+        rings.push({ x: viewW / 2, y: viewH / 2, r: 10, maxR: Math.max(viewW, viewH) * 0.56, alpha: 0.8, color: "#b78bfa", lw: 3 });
+        playChime([293.66, 369.99, 440, 587.33, 739.99], 0.08, 1.8);
+        showToast(`✦ ${MILESTONE_MSGS[n]}`, 4200);
+      }
+
+      /* -------------------------------------------------------------------
+         DRAWING: PURE STARLESS DYNAMIC NEBULA + 1:1 REAL STARS
+         ------------------------------------------------------------------- */
+      function hexToRgba(hex, a) {
+        const n = parseInt(hex.replace("#", ""), 16);
+        return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${a})`;
+      }
+
+      function drawBackdrop(tCtx, W, H, starCount) {
+        const grad = tCtx.createRadialGradient(W * 0.5, H * 0.48, 0, W * 0.5, H * 0.48, Math.max(W, H) * 0.78);
+        grad.addColorStop(0, "#090318");
+        grad.addColorStop(1, "#020107");
+        tCtx.fillStyle = grad;
+        tCtx.fillRect(0, 0, W, H);
+
+        // Smooth starless nebula fog that awakens ONLY as real star count N grows
+        if (starCount <= 0) return;
+        const p = Math.min(1, starCount / 100);
+        const violetAlpha = 0.05 + p * 0.28;
+        const goldAlpha = starCount >= 25 ? Math.min(0.18, ((starCount - 20) / 80) * 0.16) : 0;
+
+        const g1 = tCtx.createRadialGradient(W * 0.35, H * 0.36, 0, W * 0.35, H * 0.36, Math.max(W, H) * 0.52);
+        g1.addColorStop(0, `rgba(139, 92, 246, ${violetAlpha})`);
+        g1.addColorStop(1, "rgba(0,0,0,0)");
+        tCtx.fillStyle = g1;
+        tCtx.fillRect(0, 0, W, H);
+
+        if (goldAlpha > 0) {
+          const g2 = tCtx.createRadialGradient(W * 0.68, H * 0.64, 0, W * 0.68, H * 0.64, Math.max(W, H) * 0.48);
+          g2.addColorStop(0, `rgba(243, 201, 105, ${goldAlpha})`);
+          g2.addColorStop(1, "rgba(0,0,0,0)");
+          tCtx.fillStyle = g2;
+          tCtx.fillRect(0, 0, W, H);
+        }
+      }
+
+      function drawConstellations(tCtx, W, H, list) {
+        if (list.length < 2) return;
+        const drawn = new Set();
+        const maxD = Math.min(W, H) * 0.44;
+        tCtx.save();
+        tCtx.lineWidth = 1;
+        for (let i = 0; i < list.length; i++) {
+          const a = list[i];
+          const ax = a.x * W, ay = a.y * H;
+          const nb = [];
+          for (let j = 0; j < list.length; j++) {
+            if (i === j) continue;
+            const b = list[j];
+            const d = Math.hypot(ax - b.x * W, ay - b.y * H);
+            if (d < maxD) nb.push({ j, d, b });
+          }
+          nb.sort((p, q) => p.d - q.d);
+          nb.slice(0, 2).forEach(({ j, d, b }) => {
+            const key = i < j ? `${i}-${j}` : `${j}-${i}`;
+            if (drawn.has(key)) return;
+            drawn.add(key);
+            const alpha = (1 - d / maxD) * 0.25;
+            const lg = tCtx.createLinearGradient(ax, ay, b.x * W, b.y * H);
+            lg.addColorStop(0, hexToRgba(CATS[a.category].color, alpha));
+            lg.addColorStop(1, hexToRgba(CATS[b.category].color, alpha));
+            tCtx.strokeStyle = lg;
+            tCtx.beginPath();
+            tCtx.moveTo(ax, ay);
+            tCtx.lineTo(b.x * W, b.y * H);
+            tCtx.stroke();
+          });
+        }
+        tCtx.restore();
+      }
+
+      function drawRealStar(tCtx, x, y, color, radius, sec, phase, focused, author, showLabel) {
+        const pulse = 0.9 + Math.sin(sec * 2.0 + phase) * 0.1;
+        const r = radius * pulse * (focused ? 1.38 : 1);
+
+        tCtx.save();
+        const halo = tCtx.createRadialGradient(x, y, 0, x, y, r * 5.0);
+        halo.addColorStop(0, hexToRgba(color, focused ? 0.62 : 0.38));
+        halo.addColorStop(1, "rgba(0,0,0,0)");
+        tCtx.fillStyle = halo;
+        tCtx.beginPath();
+        tCtx.arc(x, y, r * 5.0, 0, Math.PI * 2);
+        tCtx.fill();
+
+        const spike = r * (focused ? 4.4 : 3.2);
+        tCtx.strokeStyle = hexToRgba(color, focused ? 0.9 : 0.58);
+        tCtx.lineWidth = focused ? 1.6 : 1.05;
+        tCtx.beginPath();
+        tCtx.moveTo(x - spike, y); tCtx.lineTo(x + spike, y);
+        tCtx.moveTo(x, y - spike); tCtx.lineTo(x, y + spike);
+        tCtx.stroke();
+
+        tCtx.fillStyle = "#ffffff";
+        tCtx.shadowColor = color;
+        tCtx.shadowBlur = focused ? 18 : 10;
+        tCtx.beginPath();
+        tCtx.arc(x, y, Math.max(2.2, r * 0.72), 0, Math.PI * 2);
+        tCtx.fill();
+        tCtx.shadowBlur = 0;
+
+        if (showLabel && author) {
+          tCtx.font = '700 12px "Segoe UI", "Geeza Pro", Tahoma, sans-serif';
+          tCtx.textAlign = "center";
+          tCtx.textBaseline = "top";
+          tCtx.fillStyle = focused ? "#fde68a" : "rgba(244, 240, 255, 0.85)";
+          tCtx.shadowColor = "rgba(0,0,0,0.9)";
+          tCtx.shadowBlur = 6;
+          tCtx.fillText(author, x, y + r * 2.1);
+          tCtx.shadowBlur = 0;
+        }
+        tCtx.restore();
+      }
+
+      function resizeCanvas() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        viewW = window.innerWidth;
+        viewH = window.innerHeight;
+        canvas.width = Math.floor(viewW * dpr);
+        canvas.height = Math.floor(viewH * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      let prevNow = performance.now();
+      function render(now) {
+        const dt = Math.min((now - prevNow) / 1000, 0.05);
+        prevNow = now;
+        const sec = now / 1000;
+        const n = wishes.length;
+
+        drawBackdrop(ctx, viewW, viewH, n);
+
+        // Strictly draw ONLY the N real stars + their constellation filaments
+        drawConstellations(ctx, viewW, viewH, wishes);
+
+        const baseR = n <= 15 ? 8.2 : n <= 49 ? 6.4 : n <= 100 ? 5.2 : 4.2;
+        for (const w of wishes) {
+          const isFocus = w.id === activeId || w.id === hoveredId;
+          const showLbl = labelMode === "on" || isFocus;
+          drawRealStar(ctx, w.x * viewW, w.y * viewH, CATS[w.category].color, baseR, sec, w.phase, isFocus, w.author, showLbl);
+        }
+
+        // Temporary comet launch animations (vanish cleanly!)
+        for (let i = launches.length - 1; i >= 0; i--) {
+          const l = launches[i];
+          l.t += dt / 1.15;
+          const e = 1 - Math.pow(1 - Math.min(1, l.t), 3);
+          const x = (1 - e) * (1 - e) * l.sx + 2 * (1 - e) * e * l.cx + e * e * l.tx;
+          const y = (1 - e) * (1 - e) * l.sy + 2 * (1 - e) * e * l.cy + e * e * l.ty;
+          const col = CATS[l.wish.category].color;
+
+          for (let k = 0; k < 2; k++) {
+            sparks.push({
+              x, y,
+              vx: (Math.random() - 0.5) * 40,
+              vy: 10 + Math.random() * 35,
+              life: 0, maxLife: 0.45, color: k === 0 ? "#fde68a" : col
+            });
+          }
+
+          const g = ctx.createRadialGradient(x, y, 0, x, y, 22);
+          g.addColorStop(0, "#fff");
+          g.addColorStop(0.4, col);
+          g.addColorStop(1, "rgba(0,0,0,0)");
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(x, y, 22, 0, Math.PI * 2);
+          ctx.fill();
+
+          if (l.t >= 1) {
+            wishes.push(l.wish);
+            saveWishes();
+            rings.push({ x: l.tx, y: l.ty, r: 6, maxR: 88, alpha: 0.95, color: col, lw: 2.5 });
+            for (let k = 0; k < 20; k++) {
+              const a = (Math.PI * 2 * k) / 20;
+              const s = 45 + Math.random() * 110;
+              sparks.push({ x: l.tx, y: l.ty, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 0, maxLife: 0.65, color: k % 3 === 0 ? "#fde68a" : col });
+            }
+            launches.splice(i, 1);
+            updateHUD(true);
+            selectStar(l.wish.id);
+            playChime([523.25, 659.25, 783.99], 0.06, 1.2);
+            if (MILESTONE_MSGS[wishes.length]) {
+              celebrateMilestone(wishes.length);
+            } else {
+              showToast(`✦ أنت النجمة رقم #${wishes.length}`);
+            }
+          }
+        }
+
+        // Temporary expanding shockwave rings
+        for (let i = rings.length - 1; i >= 0; i--) {
+          const rg = rings[i];
+          rg.r += Math.max(120, rg.maxR * 1.45) * dt;
+          rg.alpha -= 1.25 * dt;
+          if (rg.alpha <= 0) { rings.splice(i, 1); continue; }
+          ctx.strokeStyle = hexToRgba(rg.color, rg.alpha);
+          ctx.lineWidth = rg.lw;
+          ctx.beginPath();
+          ctx.arc(rg.x, rg.y, rg.r, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        // Temporary launch sparks (auto-removed so settled sky has strictly N dots)
+        for (let i = sparks.length - 1; i >= 0; i--) {
+          const sp = sparks[i];
+          sp.life += dt;
+          if (sp.life >= sp.maxLife) { sparks.splice(i, 1); continue; }
+          sp.x += sp.vx * dt;
+          sp.y += sp.vy * dt;
+          ctx.fillStyle = hexToRgba(sp.color, 1 - sp.life / sp.maxLife);
+          ctx.beginPath();
+          ctx.arc(sp.x, sp.y, 2.2 * (1 - sp.life / sp.maxLife), 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Auto-Tour Spotlight cycling
+        if (tourActive && n > 0 && !anyOverlayOpen()) {
+          tourTimer += dt;
+          if (tourTimer >= 5.0) {
+            tourTimer = 0;
+            const cur = wishes.findIndex(w => w.id === activeId);
+            const next = wishes[(cur + 1) % n];
+            selectStar(next.id);
+          }
+        }
+
+        requestAnimationFrame(render);
+      }
+
+      /* -------------------------------------------------------------------
+         STAR SELECTION & CARD
+         ------------------------------------------------------------------- */
+      function selectStar(id) {
+        const idx = wishes.findIndex(w => w.id === id);
+        if (idx === -1) return;
+        const w = wishes[idx];
+        activeId = w.id;
+        tourTimer = 0;
+        const cat = CATS[w.category];
+        document.getElementById("cardDot").style.background = cat.color;
+        document.getElementById("cardDot").style.boxShadow = `0 0 8px ${cat.color}`;
+        document.getElementById("cardCat").textContent = cat.label;
+        document.getElementById("cardSerial").textContent = `#${idx + 1}`;
+        document.getElementById("cardMsg").textContent = w.text;
+        document.getElementById("cardAuthor").textContent = w.author;
+        const d = new Date(w.ts || Date.now());
+        document.getElementById("cardTime").textContent = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+        document.getElementById("starCard").classList.add("visible");
+      }
+
+      function hideCard() {
+        activeId = null;
+        document.getElementById("starCard").classList.remove("visible");
+      }
+
+      /* -------------------------------------------------------------------
+         MODALS, DRAWERS & SUBMISSION
+         ------------------------------------------------------------------- */
+      function anyOverlayOpen() {
+        return document.getElementById("wishModal").classList.contains("open") ||
+               document.getElementById("listDrawer").classList.contains("open") ||
+               document.getElementById("adminDrawer").classList.contains("open");
+      }
+
+      function closeAll() {
+        document.getElementById("wishModal").classList.remove("open");
+        document.getElementById("listDrawer").classList.remove("open");
+        document.getElementById("adminDrawer").classList.remove("open");
+        document.getElementById("drawerBg").classList.remove("open");
+      }
+
+      function openWishModal(customCoord = null) {
+        closeAll();
+        pendingCoord = customCoord;
+        document.getElementById("coordHint").classList.toggle("show", !!customCoord);
+        document.getElementById("formErr").textContent = "";
+        document.getElementById("wishModal").classList.add("open");
+        setTimeout(() => document.getElementById("inpAuthor").focus(), 100);
+      }
+
+      function openListDrawer() {
+        closeAll();
+        renderList();
+        document.getElementById("listDrawer").classList.add("open");
+        document.getElementById("drawerBg").classList.add("open");
+      }
+
+      function openAdminDrawer() {
+        closeAll();
+        document.getElementById("adminDrawer").classList.add("open");
+        document.getElementById("drawerBg").classList.add("open");
+      }
+
+      function renderList() {
+        const q = document.getElementById("searchBox").value.trim().toLowerCase();
+        const wrap = document.getElementById("wishList");
+        wrap.innerHTML = "";
+        const items = wishes.map((w, i) => ({ w, num: i + 1 })).reverse().filter(({ w }) => {
+          if (listFilter !== "all" && w.category !== listFilter) return false;
+          if (!q) return true;
+          return w.author.toLowerCase().includes(q) || w.text.toLowerCase().includes(q);
+        });
+        if (items.length === 0) {
+          wrap.innerHTML = `<div style="text-align:center;color:var(--text-muted);padding:32px 12px;font-size:13.5px;">لا توجد نجوم مسجلة حالياً.</div>`;
+          return;
+        }
+        items.forEach(({ w, num }) => {
+          const cat = CATS[w.category];
+          const el = document.createElement("div");
+          el.className = "w-item";
+          el.innerHTML = `
+            <div class="w-top">
+              <span class="w-author"><span class="cat-dot" style="background:${cat.color}"></span><bdi>${esc(w.author)}</bdi> ${w.isDemo ? '<span class="demo-tag">معاينة</span>' : ''}</span>
+              <span class="card-serial">#${num}</span>
+            </div>
+            <div class="w-text" dir="auto">${esc(w.text)}</div>
+          `;
+          el.addEventListener("click", () => { selectStar(w.id); closeAll(); });
+          const del = document.createElement("button");
+          del.className = "del-btn";
+          del.textContent = "حذف النجمة";
+          del.addEventListener("click", ev => {
+            ev.stopPropagation();
+            wishes = wishes.filter(x => x.id !== w.id);
+            if (activeId === w.id) hideCard();
+            saveWishes();
+            updateHUD();
+            renderList();
+            showToast("تم حذف النجمة وتحديث السماء");
+          });
+          el.appendChild(del);
+          wrap.appendChild(el);
+        });
+      }
+
+      function esc(s) {
+        return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c]));
+      }
+
+      /* -------------------------------------------------------------------
+         POSTER PNG EXPORT (1920x1080 — ZERO FAKE STARS)
+         ------------------------------------------------------------------- */
+      function exportPosterPng() {
+        const W = 1920, H = 1080;
+        const off = document.createElement("canvas");
+        off.width = W; off.height = H;
+        const octx = off.getContext("2d");
+        const n = wishes.length;
+        const lbl = arabicStarLabel(n);
+
+        drawBackdrop(octx, W, H, n);
+        drawConstellations(octx, W, H, wishes);
+        const r = n <= 15 ? 10 : n <= 50 ? 7.5 : 5.8;
+        wishes.forEach(w => {
+          drawRealStar(octx, w.x * W, w.y * H, CATS[w.category].color, r, 0, w.phase, false, w.author, labelMode === "on");
+        });
+
+        octx.save();
+        octx.direction = "rtl";
+        octx.textAlign = "right";
+        octx.fillStyle = "#f8f6ff";
+        octx.font = '900 44px "Segoe UI", "Geeza Pro", Tahoma, sans-serif';
+        octx.fillText("IEEE AESS Student Branch ASU — سماء الأمنيات الحقيقية", W - 70, 82);
+        octx.fillStyle = "#f3c969";
+        octx.font = '700 26px "Segoe UI", "Geeza Pro", Tahoma, sans-serif';
+        octx.fillText(`30 ديسمبر 2026  •  ✦ ${lbl.num} ${lbl.word} حقيقية`, W - 70, 126);
+
+        octx.direction = "ltr";
+        octx.textAlign = "left";
+        octx.fillStyle = "#fde68a";
+        octx.font = '800 28px "Segoe UI", Tahoma, sans-serif';
+        octx.fillText("@aess_asu", 70, H - 54);
+        octx.restore();
+
+        const a = document.createElement("a");
+        a.download = `aess-real-stars-${n}-${new Date().toISOString().slice(0, 10)}.png`;
+        a.href = off.toDataURL("image/png");
+        a.click();
+        showToast(`تم تصدير البوستر بـ ${n} نجمة حقيقية ✓`);
+      }
+
+      /* -------------------------------------------------------------------
+         SIMULATION / PREVIEW HELPERS (Explicitly tagged isDemo: true)
+         ------------------------------------------------------------------- */
+      function addPreviewStars(count) {
+        const keys = Object.keys(CATS);
+        const startIdx = wishes.length;
+        for (let i = 0; i < count; i++) {
+          const coord = computeAutoCoord(startIdx + i);
+          wishes.push({
+            id: `demo-${Date.now()}-${i}-${Math.random().toString(36).slice(2, 6)}`,
+            author: `معاينة ${startIdx + i + 1}`,
+            text: "نجمة تجريبية للمعاينة قبل الفعالية فقط.",
+            category: keys[(startIdx + i) % keys.length],
+            x: coord.x,
+            y: coord.y,
+            phase: Math.random() * Math.PI * 2,
+            ts: Date.now(),
+            isDemo: true
+          });
+        }
+        saveWishes();
+        updateHUD(true);
+        showToast(`تمت إضافة ${count} نجمة معاينة (إجمالي ${wishes.length})`);
+      }
+
+      /* -------------------------------------------------------------------
+         EVENTS & SHORTCUTS
+         ------------------------------------------------------------------- */
+      document.getElementById("btnEmptyAdd").addEventListener("click", () => openWishModal(null));
+      document.getElementById("btnAddWish").addEventListener("click", () => openWishModal(null));
+      document.getElementById("closeWishModal").addEventListener("click", closeAll);
+      document.getElementById("wishModal").addEventListener("click", e => { if (e.target.id === "wishModal") closeAll(); });
+      document.getElementById("btnCloseCard").addEventListener("click", hideCard);
+      document.getElementById("btnList").addEventListener("click", openListDrawer);
+      document.getElementById("closeListDrawer").addEventListener("click", closeAll);
+      document.getElementById("btnAdmin").addEventListener("click", openAdminDrawer);
+      document.getElementById("closeAdminDrawer").addEventListener("click", closeAll);
+      document.getElementById("drawerBg").addEventListener("click", closeAll);
+
+      document.getElementById("btnToggleLabels").addEventListener("click", e => {
+        labelMode = labelMode === "on" ? "auto" : "on";
+        e.currentTarget.classList.toggle("active", labelMode === "on");
+        showToast(labelMode === "on" ? "تم إظهار الأسماء على النجوم" : "الأسماء عند التمرير/الاختيار فقط");
+      });
+
+      document.getElementById("btnTour").addEventListener("click", e => {
+        if (wishes.length === 0) { showToast("أضف نجمة واحدة على الأقل لبدء الجولة"); return; }
+        tourActive = !tourActive;
+        tourTimer = 0;
+        e.currentTarget.classList.toggle("active", tourActive);
+        if (tourActive && !activeId) selectStar(wishes[0].id);
+        showToast(tourActive ? "تم تشغيل الجولة التلقائية" : "تم إيقاف الجولة");
+      });
+
+      document.getElementById("btnMute").addEventListener("click", e => {
+        muted = !muted;
+        e.currentTarget.classList.toggle("active", !muted);
+        e.currentTarget.innerHTML = muted ? "<span>🔇</span>" : "<span>🔊</span>";
+      });
+
+      document.getElementById("btnFullscreen").addEventListener("click", () => {
+        if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+        else document.exitFullscreen?.().catch(() => {});
+      });
+
+      document.querySelectorAll("#catGrid .cat-pill").forEach(btn => {
+        btn.addEventListener("click", () => {
+          selectedCat = btn.dataset.cat;
+          document.querySelectorAll("#catGrid .cat-pill").forEach(b => b.classList.toggle("active", b === btn));
+        });
+      });
+
+      document.getElementById("inpAuthor").addEventListener("input", e => {
+        document.getElementById("authorLen").textContent = `${e.target.value.length}/28`;
+      });
+      document.getElementById("inpText").addEventListener("input", e => {
+        document.getElementById("textLen").textContent = `${e.target.value.length}/160`;
+      });
+
+      document.getElementById("wishForm").addEventListener("submit", e => {
+        e.preventDefault();
+        const author = document.getElementById("inpAuthor").value.trim();
+        const text = document.getElementById("inpText").value.trim();
+        const err = document.getElementById("formErr");
+        if (!author) { err.textContent = "يرجى كتابة الاسم أو اللقب."; return; }
+        if (!text) { err.textContent = "يرجى كتابة أمنيتك أو كلمتك."; return; }
+
+        const coord = pendingCoord || computeAutoCoord(wishes.length);
+        const newWish = {
+          id: `w-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          author,
+          text,
+          category: selectedCat,
+          x: coord.x,
+          y: coord.y,
+          phase: Math.random() * Math.PI * 2,
+          ts: Date.now(),
+          isDemo: false
+        };
+
+        document.getElementById("inpAuthor").value = "";
+        document.getElementById("inpText").value = "";
+        document.getElementById("authorLen").textContent = "0/28";
+        document.getElementById("textLen").textContent = "0/160";
+        pendingCoord = null;
+        closeAll();
+
+        launches.push({
+          wish: newWish,
+          sx: viewW / 2,
+          sy: viewH - 36,
+          cx: (viewW / 2 + coord.x * viewW) / 2 + (coord.x > 0.5 ? -80 : 80),
+          cy: Math.min(viewH - 120, coord.y * viewH - 90),
+          tx: coord.x * viewW,
+          ty: coord.y * viewH,
+          t: 0
+        });
+        updateHUD();
+        playChime([392, 523.25], 0.05, 0.7);
+      });
+
+      document.getElementById("searchBox").addEventListener("input", renderList);
+      document.querySelectorAll("#filterRow .f-chip").forEach(c => {
+        c.addEventListener("click", () => {
+          listFilter = c.dataset.f;
+          document.querySelectorAll("#filterRow .f-chip").forEach(x => x.classList.toggle("active", x === c));
+          renderList();
+        });
+      });
+
+      // Admin actions
+      document.getElementById("btnExportPng").addEventListener("click", exportPosterPng);
+      document.getElementById("btnExportJson").addEventListener("click", () => {
+        const real = wishes.filter(w => !w.isDemo);
+        const blob = new Blob([JSON.stringify(real, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url; a.download = `aess-stars-${real.length}.json`; a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast(`تم تصدير ${real.length} نجمة حقيقية (JSON)`);
+      });
+      document.getElementById("btnImportJson").addEventListener("click", () => document.getElementById("importInput").click());
+      document.getElementById("importInput").addEventListener("change", e => {
+        const f = e.target.files?.[0];
+        if (!f) return;
+        const r = new FileReader();
+        r.onload = () => {
+          try {
+            const arr = JSON.parse(String(r.result));
+            if (!Array.isArray(arr)) throw new Error();
+            const ids = new Set(wishes.map(w => w.id));
+            let added = 0;
+            arr.forEach(item => {
+              if (item && item.text && !ids.has(item.id)) {
+                const c = (typeof item.x === "number" && typeof item.y === "number") ? { x: item.x, y: item.y } : computeAutoCoord(wishes.length);
+                wishes.push({
+                  id: item.id || `imp-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+                  author: String(item.author || "طالب AESS").slice(0, 28),
+                  text: String(item.text).slice(0, 160),
+                  category: CATS[item.category] ? item.category : "dream",
+                  x: c.x, y: c.y,
+                  phase: Math.random() * Math.PI * 2,
+                  ts: item.ts || Date.now(),
+                  isDemo: !!item.isDemo
+                });
+                added++;
+              }
+            });
+            saveWishes();
+            updateHUD(added > 0);
+            showToast(`تم دمج ${added} نجمة جديدة ✓`);
+          } catch (err) {
+            showToast("تعذّر قراءة ملف JSON");
+          }
+          e.target.value = "";
+        };
+        r.readAsText(f);
+      });
+
+      document.getElementById("btnSim10").addEventListener("click", () => addPreviewStars(10));
+      document.getElementById("btnSim50").addEventListener("click", () => addPreviewStars(50));
+      document.getElementById("btnRemoveDemos").addEventListener("click", () => {
+        const before = wishes.length;
+        wishes = wishes.filter(w => !w.isDemo);
+        if (!wishes.find(w => w.id === activeId)) hideCard();
+        saveWishes();
+        updateHUD();
+        showToast(`تم حذف ${before - wishes.length} نجمة معاينة`);
+      });
+
+      document.getElementById("btnResetAll").addEventListener("click", e => {
+        const btn = e.currentTarget;
+        if (!resetArmed) {
+          resetArmed = true;
+          btn.textContent = "اضغط مرة ثانية للتأكيد النهائي!";
+          clearTimeout(resetArmTimer);
+          resetArmTimer = setTimeout(() => { resetArmed = false; btn.textContent = "تصفير السماء بالكامل للصفر"; }, 4000);
+          return;
+        }
+        wishes = [];
+        launches = []; sparks = []; rings = [];
+        hideCard();
+        saveWishes();
+        updateHUD();
+        resetArmed = false;
+        btn.textContent = "تصفير السماء بالكامل للصفر";
+        closeAll();
+        showToast("تم تصفير السماء بالكامل (0 نجمة)");
+      });
+
+      // Canvas click / hover
+      function hitStar(px, py) {
+        let best = null, minD = 26;
+        for (const w of wishes) {
+          const d = Math.hypot(px - w.x * viewW, py - w.y * viewH);
+          if (d < minD) { minD = d; best = w; }
+        }
+        return best;
+      }
+
+      canvas.addEventListener("pointermove", e => {
+        const h = hitStar(e.clientX, e.clientY);
+        hoveredId = h ? h.id : null;
+        canvas.style.cursor = h ? "pointer" : "crosshair";
+      });
+
+      canvas.addEventListener("click", e => {
+        const h = hitStar(e.clientX, e.clientY);
+        if (h) {
+          selectStar(h.id);
+          playChime([659.25], 0.04, 0.4);
+        } else {
+          const x = Math.max(0.06, Math.min(0.94, e.clientX / viewW));
+          const y = Math.max(0.16, Math.min(0.82, e.clientY / viewH));
+          openWishModal({ x, y });
+        }
+      });
+
+      window.addEventListener("keydown", e => {
+        if (e.key === "Escape") { closeAll(); return; }
+        if (["INPUT", "TEXTAREA"].includes(document.activeElement?.tagName)) return;
+        const k = e.key.toLowerCase();
+        if (k === "n") { e.preventDefault(); openWishModal(null); }
+        else if (k === "l") openListDrawer();
+        else if (k === "m") openAdminDrawer();
+        else if (k === "t") document.getElementById("btnTour").click();
+        else if (k === "f") document.getElementById("btnFullscreen").click();
+      });
+
+      window.addEventListener("resize", resizeCanvas);
+
+      /* Boot */
+      loadWishes();
+      resizeCanvas();
+      updateHUD();
+      requestAnimationFrame(render);
+    })();
+  </script>
+</body>
+</html>
